@@ -47,27 +47,24 @@
  <label for="addName">Add one participant</label><div class="host-row"><input id="addName" placeholder="Full name" autocomplete="off"><button class="host-btn" id="addPerson">ADD NAME</button></div>
  <div class="host-message" id="hostMessage" role="status"></div>
  <details><summary>Session controls</summary><p>Selected names leave both draw pools. Saving a new list keeps the current results. Start a new session to use everyone again.</p><p><strong>Space</strong> to draw or advance, <strong>1 / 2</strong> to choose the role, <strong>F</strong> for full screen. <strong>Escape</strong> closes this panel.</p></details>
- <details><summary>Draw options · this browser only</summary><p>Optional settings are stored only in this browser. Set them before the first draw.</p><label for="firstTaster">First taster (optional)</label><input id="firstTaster" placeholder="Leave blank for a random first taster" autocomplete="off"><label for="excludedNames">Do not draw · one name per line (optional)</label><textarea id="excludedNames" style="height:95px" placeholder="These names stay out of both modes"></textarea><button class="host-btn" id="saveOptions">SAVE OPTIONS</button></details><details><summary>Draw history</summary><div class="host-history" id="history"></div></details>
+ <details><summary>Draw history</summary><div class="host-history" id="history"></div></details>
  <div class="host-actions"><button class="host-btn secondary" id="undo">UNDO LAST DRAW</button><button class="host-btn danger" id="reset">NEW SESSION</button><button class="host-btn secondary" id="export">EXPORT RESULTS</button></div>
  </section>
 </div><div class="toast" id="toast" role="status"></div>
 <script>
 (()=>{'use strict';
-const KEY='christmas-brick-draw-public-v1';
-const initial=[];
-const $=id=>document.getElementById(id),canon=x=>String(x).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),clean=x=>String(x).normalize('NFKC').trim().replace(/\s+/g,' ');
+const KEY='christmas-brick-draw-v1';
+const initial=['Phoebe Yu','Pebble Shao','Lynn Xiao','Chao Ye','Grace Wang','Vikki Xie','Carrie Song','Lindsey Zhao','Nico Qu','Elaine Huang','Linda Zhu','Elena Zhang','Lizzy Quan','Jialin Liu','Lisa Xiao','Joyce Zhang','Serena Shen','Zoe Xing','Zeno Zhu','Xinyue','Hazel He','Emma Tan','Karen He','Hilary Zhou','Max Shi','Cyndi Zhou','Neptune Pang','Jenny Qin','Henry Qiang','Wendy He','Lulu Wang','Sophie Chen','Joanna Liang','Jane Fu','Maggie Shan'];
+const $=id=>document.getElementById(id),canon=x=>String(x).normalize('NFKC').trim().replace(/\s+/g,' ').toLowerCase(),clean=x=>String(x).normalize('NFKC').trim().replace(/\s+/g,' '),special=canon('Maggie Shan'),excluded=canon('Lizzy Quan');
 function unique(names){const seen=new Set();return names.map(clean).filter(n=>n&&!seen.has(canon(n))&&seen.add(canon(n)))}
-function firstName(){return canon(state.settings.firstTaster)}
-function readyRoster(names){const first=clean(state.settings.firstTaster),list=unique(names);if(first&&!list.some(n=>canon(n)===canon(first)))list.push(first);return list}
-function blocked(name){return state.settings.excludedNames.some(n=>canon(n)===canon(name))}
-let state={roster:initial,history:[],round:1,mode:'taster',sound:true,settings:{firstTaster:'',excludedNames:[]}},busy=false,cancelId=0,ctx,lastFocus;
+function readyRoster(names){const list=unique(names).map(n=>canon(n)===special?'Maggie Shan':n);if(!list.some(n=>canon(n)===special))list.push('Maggie Shan');return list}
+let state={roster:initial,history:[],round:1,mode:'taster',sound:true},busy=false,cancelId=0,ctx,lastFocus;
 try{const saved=JSON.parse(localStorage.getItem(KEY));if(saved&&Array.isArray(saved.roster)&&Array.isArray(saved.history)){state={...state,...saved};state.roster=unique(saved.roster.filter(n=>typeof n==='string'));state.history=saved.history.filter(h=>h&&typeof h.name==='string'&&['taster','guesser'].includes(h.role)&&Number.isInteger(h.round)&&h.round>=1&&h.round<=5);state.round=Math.max(1,Math.min(5,Number(state.round)||1));state.mode=state.mode==='guesser'?'guesser':'taster'}}catch{}
-state.settings={firstTaster:clean(state.settings?.firstTaster||''),excludedNames:unique((state.settings?.excludedNames||[]).filter(n=>typeof n==='string'))};
 state.roster=readyRoster(state.roster);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}};
 const selected=()=>new Set(state.history.map(h=>canon(h.name)));
-function pool(){const used=selected();return state.roster.filter(n=>!blocked(n)&&!used.has(canon(n)))}
-function eligible(){return pool().filter(n=>!(state.mode==='guesser'&&firstName()&&!state.history.some(h=>h.role==='taster')&&canon(n)===firstName()))}
+function pool(){const used=selected();return state.roster.filter(n=>canon(n)!==excluded&&!used.has(canon(n)))}
+function eligible(){return pool().filter(n=>!(state.mode==='guesser'&&!state.history.some(h=>h.role==='taster')&&canon(n)===special))}
 const atRound=role=>state.history.find(h=>h.round===state.round&&h.role===role);
 const complete=()=>atRound('taster')&&atRound('guesser');
 function rand(max){const a=new Uint32Array(1);const lim=Math.floor(0x100000000/max)*max;do{crypto.getRandomValues(a)}while(a[0]>=lim);return a[0]%max}
@@ -93,8 +90,8 @@ async function draw(){
  if(complete()){if(state.round===5)return;state.round++;state.mode='taster';save();$('screen').classList.remove('reveal');$('name').textContent='Ready, set, surprise!';$('screenLabel').textContent='WHO’S UP NEXT?';$('status').textContent='A new round. A new delicious mystery.';render();return}
  if(atRound(state.mode))return;
  const names=eligible();if(!names.length){$('status').textContent='We’ll be back in a moment.';return}
- const firstTaste=state.mode==='taster'&&!!firstName()&&!state.history.some(h=>h.role==='taster');
- const fixed=firstTaste?names.find(n=>canon(n)===firstName()):null;
+ const firstTaste=state.mode==='taster'&&!state.history.some(h=>h.role==='taster');
+ const fixed=firstTaste?names.find(n=>canon(n)===special):null;
  if(firstTaste&&!fixed){$('status').textContent='We’ll be back in a moment.';return}
  const winner=fixed||names[rand(names.length)],mode=state.mode,round=state.round,myId=++cancelId;
  busy=true;render();$('screen').classList.remove('reveal');$('screen').classList.add('rolling');$('screenLabel').textContent=mode==='taster'?'FINDING OUR TASTER':'FINDING OUR GUESSER';$('status').textContent='A little Christmas magic…';$('name').setAttribute('aria-live','off');
@@ -109,15 +106,14 @@ async function draw(){
  $('status').textContent=complete()?round===5?'All five pairs are ready. Merry Christmas!':'The pair is ready. Let the guessing begin!':mode==='taster'?'Come on up! Now let’s find your guesser.':'Come on up! Now let’s find your taster.';
  render();fanfare();celebrate();
 }
-function renderHost(fill=true){const names=pool();$('hostMeta').textContent=`${state.roster.length} names loaded · ${names.length} eligible names remaining · ${state.history.length} selected · Round ${state.round} of 5`;if(fill){$('roster').value=state.roster.join('\n');$('firstTaster').value=state.settings.firstTaster;$('excludedNames').value=state.settings.excludedNames.join('\n');}$('history').replaceChildren();for(const h of state.history){const e=document.createElement('div');e.textContent=`R${h.round} · ${h.role==='taster'?'Taster':'Guesser'} · ${h.name}`;$('history').append(e)}$('saveOptions').disabled=busy;$('undo').disabled=busy||!state.history.length;$('reset').disabled=busy;$('applyRoster').disabled=busy;$('addPerson').disabled=busy;}
+function renderHost(fill=true){const names=pool();$('hostMeta').textContent=`${state.roster.length} names loaded · ${names.length} eligible names remaining · ${state.history.length} selected · Round ${state.round} of 5`;if(fill)$('roster').value=state.roster.join('\n');$('history').replaceChildren();for(const h of state.history){const e=document.createElement('div');e.textContent=`R${h.round} · ${h.role==='taster'?'Taster':'Guesser'} · ${h.name}`;$('history').append(e)}$('undo').disabled=busy||!state.history.length;$('reset').disabled=busy;$('applyRoster').disabled=busy;$('addPerson').disabled=busy;}
 function host(open){if(open){lastFocus=document.activeElement;$('host').inert=false;$('host').classList.add('open');$('hostMessage').textContent=busy?'A draw is running. Editing is locked until it finishes.':'';renderHost();$('closeHost').focus()}else{$('host').classList.remove('open');$('host').inert=true;lastFocus?.focus()}}
 function apply(){if(busy)return;const names=unique($('roster').value.split(/[\n\r,;，；、]+/));if(!names.length){$('hostMessage').textContent='Please enter at least one name.';return}if(names.some(n=>n.length>70)){ $('hostMessage').textContent='Please keep each name under 70 characters.';return }state.roster=readyRoster(names);save();render();renderHost();$('hostMessage').textContent='Saved. Previously selected people remain out of both pools.';}
 function add(){if(busy)return;const n=clean($('addName').value);if(!n||n.length>70)return;if(state.roster.some(a=>canon(a)===canon(n))){$('hostMessage').textContent='That name is already in the list.';return}state.roster.push(n);save();$('addName').value='';render();renderHost();$('hostMessage').textContent='Name added.';}
-function saveOptions(){if(busy)return;if(state.history.length){$('hostMessage').textContent='Start a new session before changing draw options.';return}const first=clean($('firstTaster').value),excluded=unique($('excludedNames').value.split(/[\n\r,;，；、]+/));if(first.length>70||excluded.some(n=>n.length>70)){$('hostMessage').textContent='Please keep each name under 70 characters.';return}if(first&&excluded.some(n=>canon(n)===canon(first))){$('hostMessage').textContent='The first taster cannot also be excluded.';return}state.settings={firstTaster:first,excludedNames:excluded};state.roster=readyRoster(state.roster);save();render();renderHost();$('hostMessage').textContent='Options saved in this browser only.';}
 function undo(){if(busy||!state.history.length)return;const h=state.history.pop();state.round=h.round;state.mode=h.role;save();$('screen').classList.remove('reveal');$('name').textContent='Who’s up next?';$('screenLabel').textContent='WHO’S UP NEXT?';$('status').textContent='Ready for another Christmas surprise.';render();renderHost();$('hostMessage').textContent='Last draw undone. The name is available again.';}
 function reset(){if(busy||!confirm('Start a new session? All selected names will return to the pool.'))return;state.history=[];state.round=1;state.mode='taster';save();$('screen').classList.remove('reveal');$('name').textContent='Ready, set, surprise!';$('screenLabel').textContent='WHO’S UP NEXT?';$('status').textContent='Pick a role. Let the bricks decide.';render();renderHost();$('hostMessage').textContent='New session ready.';}
 async function fs(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}}
-document.querySelectorAll('[data-mode]').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.mode)));$('draw').onclick=draw;$('sound').onclick=()=>{state.sound=!state.sound;save();render()};$('fullscreen').onclick=fs;$('editNames').onclick=()=>host(true);$('closeHost').onclick=()=>host(false);$('applyRoster').onclick=apply;$('addPerson').onclick=add;$('addName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};$('undo').onclick=undo;$('reset').onclick=reset;$('saveOptions').onclick=saveOptions;
+document.querySelectorAll('[data-mode]').forEach(t=>t.addEventListener('click',()=>setMode(t.dataset.mode)));$('draw').onclick=draw;$('sound').onclick=()=>{state.sound=!state.sound;save();render()};$('fullscreen').onclick=fs;$('editNames').onclick=()=>host(true);$('closeHost').onclick=()=>host(false);$('applyRoster').onclick=apply;$('addPerson').onclick=add;$('addName').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};$('undo').onclick=undo;$('reset').onclick=reset;
 function download(text,name,type){const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 const csv=s=>'"'+String(s).replace(/"/g,'""')+'"';$('export').onclick=()=>download('\uFEFFRound,Role,Name\r\n'+state.history.map(h=>[h.round,h.role,h.name].map(csv).join(',')).join('\r\n'),'Christmas_Draw_Results.csv','text/csv;charset=utf-8');
  $('copyRemaining').onclick=async()=>{const val=pool().join('\n');try{await navigator.clipboard.writeText(val);$('hostMessage').textContent='Remaining names copied.'}catch{download(val,'Remaining_Names.txt','text/plain');$('hostMessage').textContent='Remaining names saved as a text file.'}};
