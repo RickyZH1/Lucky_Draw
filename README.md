@@ -32,3 +32,17 @@ The roster and draw progress are stored in this browser's local storage. A diffe
 
 This is a static client-side application. Its source code, bundled initial roster, and selection logic can be read by anyone with access to the repository or webpage source. The Names panel is a presentation convenience, not authentication.
 
+
+## Replace an absent participant
+
+Open **Names** and use **REDRAW TASTER** or **REDRAW GUESSER** under **Someone absent? Redraw this round.** Confirm the absent person's name. The page closes the panel and rolls a replacement for that role in the same round.
+
+- The other role is kept, even if both roles had already been selected.
+- Absent people are excluded from both modes for the rest of this session.
+- Replacement draws do not reapply a first-draw preset.
+- You may redraw again if the replacement is also absent, including in round five.
+- **UNDO LAST DRAW** can undo a replacement and restore the preceding person.
+- **NEW SESSION** clears both results and absence records.
+- A replacement requires another eligible person in the pool.
+
+Absences and replacements are saved locally together with the draw progress. Only the final participant for each role appears in the exported results.
