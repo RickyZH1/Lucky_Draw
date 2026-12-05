@@ -12,10 +12,9 @@ To publish with GitHub Pages, open **Settings → Pages**, choose **Deploy from 
 
 1. Click **Names** in the bottom-right corner.
 2. Paste the full participant list, one name per line, then click **SAVE LIST**. Individual names can also be added.
-3. Before drawing, expand **Draw options · this browser only** if you need an optional first taster or an exclusion list. Click **SAVE OPTIONS**. These settings stay in this browser and are not sent to GitHub.
-4. Click **NEW SESSION** before the actual event to clear rehearsal results while keeping the roster and options.
-5. Close the editor, select **THE TASTER** or **THE GUESSER**, and click the yellow draw button.
-6. After both roles have been drawn, click **NEXT ROUND**. Five rounds use ten different people.
+3. Click **NEW SESSION** before the actual event to clear rehearsal results while keeping the roster.
+4. Close the editor, select **THE TASTER** or **THE GUESSER**, and click the yellow draw button.
+5. After both roles have been drawn, click **NEXT ROUND**. Five rounds use ten different people.
 
 The two modes share a selection history. Selected people are removed from both pools. Roster edits do not clear previous results. Undo, reset, and CSV export are available in the Names panel.
 
@@ -31,5 +30,5 @@ The two modes share a selection history. Selected people are removed from both p
 
 The roster and draw progress are stored in this browser's local storage. A different browser, device, URL, or cleared browser storage starts separately. Use the same browser tab throughout the event.
 
-This is a static client-side application. The public repository contains no participant names or person-specific draw settings. The source code and general selection logic are public; names and optional session settings are entered locally in the browser. The Names panel is a presentation convenience, not authentication.
+This is a static client-side application. Its source code, bundled initial roster, and selection logic can be read by anyone with access to the repository or webpage source. The Names panel is a presentation convenience, not authentication.
 
